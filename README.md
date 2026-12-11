@@ -4,6 +4,11 @@ A Redis-compatible in-memory data store written in Java 17 from scratch: plain s
 frameworks, no dependencies. It speaks the real Redis protocol, so `redis-cli` and Redis client
 libraries can talk to it.
 
+## Documentation
+
+- [Implementation walkthrough](docs/WALKTHROUGH.md) — architecture, protocol, expiry and persistence.
+- [Benchmark methodology and results](docs/BENCHMARK.md) — measured throughput, batch latency and limitations.
+
 ## What it does
 
 | Area | Details |
@@ -44,13 +49,23 @@ Options: `--port`, `--appendonly yes|no`, `--dir`, `--appendfilename`, `--append
 
 ## Benchmark
 
+Start a disposable server in one terminal:
+
 ```bash
-java -cp out redisclone.Benchmark 6379 50 100000 1 16      # port clients requests pipeline valueBytes
-redis-benchmark -p 6379 -c 50 -n 100000 -P 1 -d 16 -t set,get   # the real thing, for comparison
+java -cp out redisclone.Main --port 6380
 ```
 
-Run both on the same machine in the same session and compare ratios, not absolute numbers.
-Also compare `--appendfsync always` against `everysec` to see what durability costs.
+In another terminal, run the benchmark:
+
+```bash
+java -cp out redisclone.Benchmark 6380 10 512000 16 16 --flushall
+```
+
+Arguments: port, clients, totalRequests, pipeline, valueBytes, and explicit FLUSHALL permission.
+
+The benchmark clears the selected database. Use only a disposable test server, never a production or data-bearing instance.
+
+See [docs/BENCHMARK.md](docs/BENCHMARK.md) for measured results and methodology.
 
 ## Design decisions
 
